@@ -760,13 +760,19 @@ async function fetchDashboard() {
     return response.json();
 }
 
+let dashboardRendersInFlight = 0;
+
 async function renderDashboard() {
-    setStatus("Odswiezanie danych...");
-    const payload = await fetchDashboard();
-    await applyDashboardPayload(payload, true);
-    setStatus(`Ostatnie odswiezenie: ${new Date().toLocaleTimeString("pl-PL")}`);
-    // Odswiez badge statusu ryzyka rownolegle (nie blokuje dashboardu jezeli padnie)
-    refreshRiskBadge().catch(() => {});
+    dashboardRendersInFlight += 1;
+    try {
+        setStatus("Odswiezanie danych...");
+        const payload = await fetchDashboard();
+        await applyDashboardPayload(payload, true);
+        setStatus(`Ostatnie odswiezenie: ${new Date().toLocaleTimeString("pl-PL")}`);
+        refreshRiskBadge().catch(() => {});
+    } finally {
+        dashboardRendersInFlight -= 1;
+    }
 }
 
 async function refreshInsights() {
@@ -1216,6 +1222,7 @@ function scheduleDashboardAutoRefresh() {
         window.clearInterval(dashboardRefreshTimerId);
     }
     dashboardRefreshTimerId = window.setInterval(() => {
+        if (document.hidden || dashboardRendersInFlight > 0) return;
         renderDashboard().catch((error) => setStatus(error.message));
     }, refreshSeconds * 1000);
 }
