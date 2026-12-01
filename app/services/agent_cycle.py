@@ -264,13 +264,8 @@ def _mirror_to_live_users(symbol: str, action: str, market_price: float) -> list
                     results.append({"user": user.username, "symbol": pair, "action": "SELL", "status": "ok", "order_id": order.get("orderId")})
                     LiveOrderLog(username=user.username, symbol=pair, action="SELL", status="ok", order_id=str(order.get("orderId", "")),
                                              commission=comm, commission_asset=comm_asset).save()
-                    # Log for learning
-                    try:
-                        from app.services.learning import LearningService
-                        _ls = LearningService()
-                        _ls.log_live_trade_result(symbol=symbol, action="SELL", profit_pct=0, strategy="LIVE_SELL", notes=f"SELL {symbol} na {pair}")
-                    except Exception:
-                        pass
+                    # Execution is recorded in LiveOrderLog above. Do not feed it into
+                    # paper learning without a reconciled fill, cost basis and fees.
         except Exception as exc:
             logger.exception("LIVE %s: wyjatek przy %s %s", user.username, action, symbol)
             results.append({"user": user.username, "symbol": symbol, "action": action, "status": "exception", "detail": str(exc)})

@@ -40,10 +40,11 @@ class DecisionEngine:
         bad_symbols: set[str] = set()
         bad_signals: set[str] = set()
         try:
-            from app.models import LearningLog, SignalPerformance
-            # Per-symbol stats from learning log (only closed trades)
+            from app.models import SignalPerformance
+            from app.services.learning import paper_outcomes
+            # Per-symbol stats from evaluated paper trades only.
             sym_stats: dict[str, list[int]] = {}
-            for row in LearningLog.objects.exclude(symbol__isnull=True).only("symbol", "was_profitable"):
+            for row in paper_outcomes().exclude(symbol__isnull=True).only("symbol", "was_profitable"):
                 if not row.symbol:
                     continue
                 s = sym_stats.setdefault(row.symbol, [0, 0])

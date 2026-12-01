@@ -51,22 +51,24 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Exchange data cache (per-user, TTL-based)
 # ---------------------------------------------------------------------------
-_exchange_cache: dict[int, dict] = {}
+_exchange_cache: dict[tuple[int, str, tuple[int, ...]], dict] = {}
 _exchange_cache_lock = threading.Lock()
 _EXCHANGE_CACHE_TTL = 120  # seconds
 
 
-def _get_exchange_cache(user_id: int) -> dict | None:
+def _get_exchange_cache(cache_key: tuple[int, str, tuple[int, ...]]) -> dict | None:
     with _exchange_cache_lock:
-        entry = _exchange_cache.get(user_id)
-        if entry and (_time.time() - entry["ts"]) < _EXCHANGE_CACHE_TTL:
+        entry = _exchange_cache.get(cache_key)
+        if entry and (_time.monotonic() - entry["ts"]) < _EXCHANGE_CACHE_TTL:
             return entry["data"]
+        if entry:
+            _exchange_cache.pop(cache_key, None)
     return None
 
 
-def _set_exchange_cache(user_id: int, data: dict) -> None:
+def _set_exchange_cache(cache_key: tuple[int, str, tuple[int, ...]], data: dict) -> None:
     with _exchange_cache_lock:
-        _exchange_cache[user_id] = {"ts": _time.time(), "data": data}
+        _exchange_cache[cache_key] = {"ts": _time.monotonic(), "data": data}
 
 
 # ---------------------------------------------------------------------------
@@ -1831,8 +1833,12 @@ def _build_dashboard_payload(
     bybit_wallet = None
     bybit_positions = None
     if current_user is not None:
-        _uid = current_user.id
-        _cached = _get_exchange_cache(_uid) if skip_exchange_api else None
+        _cache_key = (
+            current_user.id,
+            user_trading_mode,
+            tuple(sorted(k.id for k in _user_api_keys if k.is_active)),
+        )
+        _cached = _get_exchange_cache(_cache_key)
         if _cached is not None:
             private_learning = _cached.get("private_learning")
             trade_ranking = _cached.get("trade_ranking")
@@ -1840,7 +1846,7 @@ def _build_dashboard_payload(
             live_portfolio = _cached.get("live_portfolio")
             bybit_wallet = _cached.get("bybit_wallet")
             bybit_positions = _cached.get("bybit_positions")
-        else:
+        elif not skip_exchange_api:
             _, client = get_user_binance_client(current_user.id)
             if client is not None:
                 private_learning = learning_center.build_private_learning_state(
@@ -1883,7 +1889,7 @@ def _build_dashboard_payload(
                 except Exception:
                     bybit_positions = None
 
-            _set_exchange_cache(_uid, {
+            _set_exchange_cache(_cache_key, {
                 "private_learning": private_learning,
                 "trade_ranking": trade_ranking,
                 "binance_wallet": binance_wallet,
@@ -2123,7 +2129,8 @@ def learning_insights(request):
         under_30_pct = round(100 * under_30 / max(n_total, 1), 1)
 
         # Exit reason buckets (sourced from LearningLog.notes/result)
-        ll_qs = LearningLog.objects.all().values_list("notes", "result")
+        from app.services.learning import paper_outcomes
+        ll_qs = paper_outcomes().values_list("notes", "result")
         buckets: dict[str, int] = {}
         ll_total = 0
         for notes, result in ll_qs:

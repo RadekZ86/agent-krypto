@@ -18,6 +18,11 @@ MIN_SIGNAL_SAMPLES = 10
 ADAPTATION_WINDOW = 100
 
 
+def paper_outcomes():
+    """Only evaluated PAPER outcomes; exclude legacy LIVE placeholders."""
+    return LearningLog.objects.filter(profit_pct__isnull=False).exclude(notes__startswith="[LIVE ")
+
+
 class LearningService:
     """Full learning pipeline: snapshot storage, signal tracking, adaptive feedback."""
 
@@ -176,7 +181,7 @@ class LearningService:
         """Compute threshold adjustments based on recent trade performance.
         Returns None if insufficient data (< MIN_TRADES_FOR_ADAPTATION trades).
         Otherwise returns dict with delta adjustments for profile thresholds."""
-        recent_logs = list(LearningLog.objects.filter(profit_pct__isnull=False).order_by('-timestamp')[:ADAPTATION_WINDOW])
+        recent_logs = list(paper_outcomes().order_by('-timestamp')[:ADAPTATION_WINDOW])
 
         if len(recent_logs) < MIN_TRADES_FOR_ADAPTATION:
             return None
@@ -238,14 +243,11 @@ class LearningService:
 
     def get_performance_summary(self) -> dict:
         """Quick summary of recent learning performance."""
-        total = LearningLog.objects.count()
-        recent_30d = LearningLog.objects.filter(
-            timestamp__gte=datetime.utcnow() - timedelta(days=30)
-        ).count()
-        wins_30d = LearningLog.objects.filter(
-            timestamp__gte=datetime.utcnow() - timedelta(days=30),
-            was_profitable=True,
-        ).count()
+        outcomes = paper_outcomes()
+        recent = outcomes.filter(timestamp__gte=datetime.utcnow() - timedelta(days=30))
+        total = outcomes.count()
+        recent_30d = recent.count()
+        wins_30d = recent.filter(was_profitable=True).count()
         adjustments = self.get_adaptive_adjustments()
         return {
             "total_logged_trades": total,
