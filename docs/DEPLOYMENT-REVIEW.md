@@ -1,0 +1,7 @@
+# Agent Krypto: kontrola przed wdrożeniem
+
+- Zmień ujawnione hasło SSH po stronie hostingu i sprawdź, czy stare przestało działać. Zmiana na tej gałęzi nie usuwa sekretów ze starych commitów ani kopii publicznego repozytorium. Nie przenoś hasła do żadnego innego pliku.
+- Uruchom połączenie z zaufanego komputera. Prywatny klucz ma pozostać na urządzeniu lub w jego agencie SSH. Przy pierwszym połączeniu porównaj fingerprint hosta z oficjalną dokumentacją MyDevil: https://pomoc.mydevil.net/Fingerprint/. Starsze skrypty Python wymagają hosta znanego systemowi i nie przyjmują zapisanego hasła. Nie uruchamiaj automatycznie tych skryptów bez sprawdzenia zakresu i trybu agenta.
+- W środowisku testowym bez kluczy giełdy sprawdź panel konta PAPER, przełączanie kont i upływ ważności cache. W historii uczenia potwierdź, że brak wyniku oraz wpisy LIVE nie wchodzą do statystyk PAPER.
+- GitHub Actions nie rozpoczął prób wdrożenia commita frontendowego z powodu blokady rozliczeń. Źródło: https://github.com/RadekZ86/agent-krypto/actions/runs/46700958697. To odrębne od bezpośredniego dostępu SSH.
+- Jutro: obejrzyj diff względem master, potwierdź stan trybu PAPER na działającej aplikacji, zrób backup plików i bazy przed pełnym wdrożeniem. Nie przenoś bazy testowej, kluczy, ani pliku .env. Po wdrożeniu porównaj pliki i sprawdź podgląd panelu na serwerze. Nie uruchamiaj zleceń giełdowych w ramach testu.

@@ -2,13 +2,13 @@ import paramiko, os, time
 
 host = "s84.mydevil.net"
 user = "MagicParty"
-pw = "Radkon123!"
 remote_base = "/usr/home/MagicParty/domains/magicparty.usermd.net/public_python/"
 local_base = r"C:\Users\User\Documents\Agent Krypto"
 
 ssh = paramiko.SSHClient()
-ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-ssh.connect(host, 22, user, pw)
+ssh.load_system_host_keys()
+ssh.set_missing_host_key_policy(paramiko.RejectPolicy())
+ssh.connect(host, port=22, username=user)
 sftp = ssh.open_sftp()
 
 files = [

@@ -4,7 +4,6 @@ import time
 
 HOST = "s84.mydevil.net"
 USER = "MagicParty"
-PW = "Radkon123!"
 REMOTE_BASE = "/usr/home/MagicParty/domains/magicparty.usermd.net/public_python/"
 
 FILES = [
@@ -16,8 +15,9 @@ FILES = [
 ]
 
 ssh = paramiko.SSHClient()
-ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-ssh.connect(HOST, username=USER, password=PW)
+ssh.load_system_host_keys()
+ssh.set_missing_host_key_policy(paramiko.RejectPolicy())
+ssh.connect(HOST, username=USER)
 sftp = ssh.open_sftp()
 
 for local, remote in FILES:

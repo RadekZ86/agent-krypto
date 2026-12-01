@@ -1,8 +1,9 @@
 import paramiko, time
 
 ssh = paramiko.SSHClient()
-ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-ssh.connect("s84.mydevil.net", 22, "MagicParty", "Radkon123!")
+ssh.load_system_host_keys()
+ssh.set_missing_host_key_policy(paramiko.RejectPolicy())
+ssh.connect("s84.mydevil.net", port=22, username="MagicParty")
 
 # Restart to clear caches
 restart_cmd = (
